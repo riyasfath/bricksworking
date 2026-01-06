@@ -244,7 +244,7 @@ class _UpiNumberInputScreenState extends State<UpiNumberInputScreen> {
                           ),
                         ),
                       ),
-                      const SizedBox(height: 100),
+                      const SizedBox(height: 20),
                       SizedBox(
                         height: 60,
                         child: Center(
