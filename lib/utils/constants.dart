@@ -2,6 +2,7 @@ import 'package:bricksnmix/utils/config.dart';
 
 class ApiConstants {
   static String SERVER_URL = ApiConfig.baseUrl;
+  static String TEST_SERVER_URL = ApiConfig.testBaseUrl;
 
   // Get Session id
   static String getSessionIdEndPoint = '$SERVER_URL/accounts/create-sessionid/';
@@ -60,6 +61,12 @@ class ApiConstants {
 
   static String getProductwithCategoryId(int categoryId) =>
       '$SERVER_URL/categories/$categoryId/products/';
+
+  // Auth - NEW OTP ENDPOINTS (Email & Phone) - Using TEST URL
+  static String requestOtpLoginEndpoint =
+      '$TEST_SERVER_URL/accounts/otp/login/request/';
+  static String verifyOtpLoginEndpoint =
+      '$TEST_SERVER_URL/accounts/otp/login/verify/';
 
   // Auth
   static String userSignInEndpoint = '$SERVER_URL/accounts/login/';

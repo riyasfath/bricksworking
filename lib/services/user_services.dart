@@ -854,4 +854,198 @@ class UserService {
       return 'An unexpected error occurred';
     }
   }
+
+  // ==================== NEW UNIFIED OTP LOGIN (Email & Phone) ====================
+
+  /// Request OTP for Email or Phone
+  /// [identifier] - Email address or phone number with country code (e.g., +919656033444)
+  /// [type] - "email" or "mobile"
+  /// Request OTP for Email or Phone
+  static Future<String?> requestOtpLogin({
+    required String identifier,
+    required String type,
+  }) async {
+    final dio = Dio();
+    try {
+      var data = {
+        'identifier': identifier,
+        'type': type,
+        'for': 'customer',
+      };
+
+      print("🔹 Requesting OTP for $type: $identifier");
+      print("🔹 Request Data: $data");
+      print("🔹 API Endpoint: ${ApiConstants.requestOtpLoginEndpoint}");
+
+      final response = await dio.post(
+        ApiConstants.requestOtpLoginEndpoint,
+        data: data,
+      );
+
+      print("🔹 Status Code: ${response.statusCode}");
+      print("🔹 Response: ${response.data}");
+
+      if (response.statusCode == 200) {
+        print("✅ OTP sent successfully");
+        return null;
+      } else {
+        print("❌ Failed to send OTP");
+        return formatErrorMessages(response.data);
+      }
+    } on DioException catch (e) {
+      print("❌ DioException in requestOtpLogin");
+      print("❌ Status Code: ${e.response?.statusCode}");
+      print("❌ Response: ${e.response?.data}");
+      print("❌ Message: ${e.message}");
+      return formatErrorMessages(e.response?.data);
+    } catch (e) {
+      print("❌ Exception in requestOtpLogin: $e");
+      return 'An unexpected error occurred';
+    }
+  }
+
+  /// Verify OTP for Email or Phone Login
+  /// [identifier] - Email address or phone number used to request OTP
+  /// [type] - "email" or "mobile"
+  /// [otp] - The OTP code received
+  /// Verify OTP for Email or Phone Login
+  /// Verify OTP for Email or Phone Login
+  static Future<String?> verifyOtpLogin({
+    required String identifier,
+    required String type,
+    required String otp,
+    required AccessController accessController,
+    required CartController cartController,
+  }) async {
+    final dio = Dio();
+    try {
+      var data = {
+        'identifier': identifier,
+        'type': type,
+        'otp': otp,
+      };
+
+      print("🔹 Verifying OTP for $type: $identifier");
+      print("🔹 Request Data: $data");
+      print("🔹 API Endpoint: ${ApiConstants.verifyOtpLoginEndpoint}");
+
+      final response = await dio.post(
+        ApiConstants.verifyOtpLoginEndpoint,
+        data: data,
+      );
+
+      print("🔹 Status Code: ${response.statusCode}");
+      print("🔹 Response Data: ${response.data}");
+      print("🔹 Response Type: ${response.data.runtimeType}");
+
+      if (response.statusCode == 200) {
+        // Check if response has 'Data' key
+        if (response.data is Map && response.data.containsKey('Data')) {
+          final data = response.data['Data'];
+          print("🔹 Data field found: $data");
+
+          if (data != null) {
+            final String accessToken = data['access'] ?? '';
+            final String firstName = data['first_name'] ?? '';
+            final bool isProfileCompleted =
+                data['is_profile_completed'] ?? false;
+            final int cartCount = data['total_items'] ?? 0;
+
+            print("✅ Access Token: $accessToken");
+            print("✅ First Name: $firstName");
+            print("✅ Is Profile Completed: $isProfileCompleted");
+            print("✅ Cart Count: $cartCount");
+
+            // Storing values securely
+            await storeToken(accessToken);
+            await storeProfileCompletedStatus(isProfileCompleted);
+            await storeLoginStatus(true);
+
+            // Updating controller values
+            await accessController.getProfileCompletionStatus();
+            await accessController.isLogin();
+            cartController.updateCartCount(cartCount);
+
+            // CHANGED: Return different values based on profile completion
+            if (isProfileCompleted) {
+              return 'LOGIN_SUCCESS'; // Profile complete - go to home
+            } else {
+              return firstName.isEmpty
+                  ? null
+                  : firstName; // Profile incomplete - go to name screen
+            }
+          } else {
+            print("❌ Data field is null");
+            return 'Error: Invalid response from server';
+          }
+        } else {
+          // Try alternative response formats
+          print("🔹 Trying alternative response format");
+          print("🔹 Full response: ${response.data}");
+
+          // Check if data is directly in response (without 'Data' wrapper)
+          if (response.data is Map) {
+            final responseData = response.data;
+
+            // Check for common API response patterns
+            if (responseData.containsKey('access') ||
+                responseData.containsKey('token') ||
+                responseData.containsKey('data')) {
+              final actualData = responseData['data'] ?? responseData;
+
+              final String accessToken = actualData['access'] ??
+                  actualData['token'] ??
+                  actualData['access_token'] ??
+                  '';
+              final String firstName = actualData['first_name'] ??
+                  actualData['firstname'] ??
+                  actualData['name'] ??
+                  '';
+              final bool isProfileCompleted =
+                  actualData['is_profile_completed'] ??
+                      actualData['profile_completed'] ??
+                      false;
+              final int cartCount =
+                  actualData['total_items'] ?? actualData['cart_count'] ?? 0;
+
+              if (accessToken.isNotEmpty) {
+                print("✅ Found token in alternative format");
+
+                await storeToken(accessToken);
+                await storeProfileCompletedStatus(isProfileCompleted);
+                await storeLoginStatus(true);
+                await accessController.getProfileCompletionStatus();
+                await accessController.isLogin();
+                cartController.updateCartCount(cartCount);
+
+                // CHANGED: Return different values based on profile completion
+                if (isProfileCompleted) {
+                  return 'LOGIN_SUCCESS'; // Profile complete - go to home
+                } else {
+                  return firstName.isEmpty
+                      ? null
+                      : firstName; // Profile incomplete - go to name screen
+                }
+              }
+            }
+          }
+
+          print("❌ Could not parse response format");
+          return 'Error: Unexpected response format from server';
+        }
+      } else {
+        print("❌ Status code not 200: ${response.statusCode}");
+        return "Error: ${formatErrorMessages(response.data)}";
+      }
+    } on DioException catch (e) {
+      print("❌ DioException occurred");
+      print("❌ Status Code: ${e.response?.statusCode}");
+      print("❌ Response Data: ${e.response?.data}");
+      print("❌ Error Message: ${e.message}");
+      return "Error: ${formatErrorMessages(e.response?.data)}";
+    } catch (e) {
+      print("❌ General Exception: $e");
+      return 'Error: An unexpected error occurred';
+    }
+  }
 }
