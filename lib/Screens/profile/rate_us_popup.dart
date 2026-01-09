@@ -71,21 +71,37 @@ void RateUsPopup(BuildContext context,
                     ),
                   ),
 
-                  RatingBar.builder(
-                    initialRating: 1,
-                    minRating: 1,
-                    direction: Axis.horizontal,
-                    allowHalfRating: true,
-                    itemCount: 5,
-                    itemBuilder: (context, _) => const Icon(
-                      Icons.star,
-                      color: Appcolors.forestGreen,
+                  // RatingBar.builder(
+                  //   initialRating: 1,
+                  //   minRating: 1,
+                  //   direction: Axis.horizontal,
+                  //   allowHalfRating: true,
+                  //   itemCount: 5,
+                  //   itemBuilder: (context, _) => const Icon(
+                  //     Icons.star,
+                  //     color: Appcolors.forestGreen,
+                  //   ),
+                  //   onRatingUpdate: (rating) {
+                  //     selectedRating = rating;
+                  //   },
+                  // ),
+                  Obx(
+                    () => RatingBar.builder(
+                      initialRating: ratingController.appRating.value == 0
+                          ? 1
+                          : ratingController.appRating.value,
+                      minRating: 1,
+                      allowHalfRating: true,
+                      itemCount: 5,
+                      itemBuilder: (context, _) => const Icon(
+                        Icons.star,
+                        color: Appcolors.forestGreen,
+                      ),
+                      onRatingUpdate: (rating) {
+                        selectedRating = rating;
+                      },
                     ),
-                    onRatingUpdate: (rating) {
-                      selectedRating = rating;
-                    },
                   ),
-                  // Add more widgets here if needed for additional content
                 ],
               ),
             ),

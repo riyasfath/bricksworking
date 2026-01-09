@@ -9,6 +9,7 @@ class RatingController extends GetxController {
   RxBool addReviewLoading = false.obs;
   RxBool getReviewLoading = false.obs;
   bool loading = false;
+  RxDouble appRating = 0.0.obs;
   var reviewList = <ReviewModel>[].obs;
 
   Future<void> addReview(
@@ -64,7 +65,7 @@ class RatingController extends GetxController {
 
       if (errorMessage == null) {
         showCustomSnackbar('App Review added successfully');
-
+        appRating.value = pRating;
         Get.to(() => const HomeScreen());
       } else {
         showFailureSnackbar('Error', errorMessage);
